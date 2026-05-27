@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: devops-project-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpw}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-sandbox}
+      MYSQL_USER: ${MYSQL_USER:-sandbox}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-sandboxpw}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER:-sandbox}", "-p${MYSQL_PASSWORD:-sandboxpw}"]
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: devops-project-backend
+    restart: always
+    ports:
+      - "4001:4000"
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: mysql://${MYSQL_USER:-sandbox}:${MYSQL_PASSWORD:-sandboxpw}@db:3306/${MYSQL_DATABASE:-sandbox}
+      JWT_SECRET: ${JWT_SECRET:-change-me-please-keep-secret-antigravity-web-ide-2026}
+      CORS_ORIGIN: http://localhost:5173
+      SANDBOX_CPU: ${SANDBOX_CPU:-0.5}
+      SANDBOX_MEMORY: ${SANDBOX_MEMORY:-512}
+      SANDBOX_TIMEOUT: ${SANDBOX_TIMEOUT:-15}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      HOST_BACKEND_PATH: ${HOST_BACKEND_PATH:-c:\Projects\Devops Project\backend}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: devops-project-frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:4001
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:

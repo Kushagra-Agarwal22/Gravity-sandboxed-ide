@@ -1,0 +1,30 @@
+# Node & package artifacts
+node_modules/
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# Build artifacts
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Env files (do NOT commit secrets)
+.env
+.env.*
+
+# OS/Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime data
+*.log
+*.sqlite
+*.db
+
+# History & temporary dev files
+.history/
+tmp/

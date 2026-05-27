@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id          Int         @id @default(autoincrement())
+  clerkId     String      @unique
+  email       String      @unique
+  githubToken String?     // Save GitHub PAT/OAuth token to push repos
+  name        String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  workspaces  Workspace[]
+}
+
+model Workspace {
+  id          Int       @id @default(autoincrement())
+  name        String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  ownerId     Int
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  files       File[]
+}
+
+model File {
+  id          Int       @id @default(autoincrement())
+  name        String    // e.g., "main.py", "index.js"
+  content     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspaceId Int
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, name]) // Unique file name per workspace
+}
+
+model ExecutionLog {
+  id          Int      @id @default(autoincrement())
+  language    String
+  code        String
+  output      String
+  status      String   // "success", "error", "timeout"
+  createdAt   DateTime @default(now())
+}
